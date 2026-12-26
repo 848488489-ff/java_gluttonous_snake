@@ -1,0 +1,35 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.example'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+// Target class file version, configurable for obfuscator/deobfuscator testing.
+// The default is Java 8 bytecode: Gradle itself still needs JDK 17+ to run, but it
+// compiles with `--release 8`, so no separate JDK 8 installation is required.
+//   gradle build                    -> bytecode 8 (default)
+//   gradle build -PjavaRelease=17   -> bytecode 17
+def javaRelease = providers.gradleProperty('javaRelease').getOrElse('8')
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = javaRelease as int
+    // Silence "source/target value 8 is obsolete" warnings on newer JDKs.
+    options.compilerArgs << '-Xlint:-options'
+}
+
+application {
+    mainClass = 'snake.Main'
+}
+
+tasks.named('jar') {
+    manifest {
+        attributes 'Main-Class': 'snake.Main'
+    }
+}

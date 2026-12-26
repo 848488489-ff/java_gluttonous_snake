@@ -1,46 +1,113 @@
-### The Snake
+# Java Gluttonous Snake
 
-A simple snake game in java .
-Using Threads and Java Swing to display the game.
-The code is well commented, if you have any questions or want to continue this project feel free to do so 👌
+A classic Snake game written in Java Swing, with a graphical user interface (GUI).
 
-### How it looks:
-![alt tag](https://i.imgur.com/RVxiGad.png)
+> **Primary purpose**: serve as a **test target for Java obfuscators / deobfuscators**.
+> The code is derived from the MIT-licensed [hexadeciman/Snake](https://github.com/hexadeciman/Snake)
+> project, kept in a clean layered structure so pre- and post-obfuscation output can be compared
+> and deobfuscation analyzed. All in-game text is in **English**.
 
-### How you can support me:
-<a href="https://www.buymeacoffee.com/w9h0f8K" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy Me A Coffee" style="height: 41px !important;width: 174px !important;box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;-webkit-box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;" ></a>
+## Features
 
-### How to run the project:
+- Pure Java Swing GUI, **zero third-party dependencies**
+- Classic snake gameplay on a **20x20 wrap-around board**
+- Moves at a **constant 50 ms per tick** (20 FPS)
+- The game **starts immediately** when the window opens (no start screen)
+- **No HUD, no grid, no score** — a clean board with a white background, a dark
+  gray snake and a blue apple, all drawn as solid full-cell squares
+- Walls **wrap around**: the snake exits one edge and re-enters from the opposite edge
+- Game over is triggered only by running into the snake's own body, which switches
+  to a dedicated **GAME OVER** screen with a "Press R to restart" prompt
+- Keyboard controls: arrow keys and WASD to move, R to restart
+- All in-game text in English (convenient for string comparison during obfuscation testing)
+- **Performance-optimized** relative to the upstream project (see below)
 
-#### Requirements:
-* Java runtime installed
-* Alternatively: Docker
+## Requirements
 
-#### How to play the game:
-* Just download the SnakeGame.jar file
-* Run it
-* Start playing with the arrows keys
-* If you lose, just close it and re-open it (I will add a restart button possibly)
+- Gradle needs **JDK 17 or newer** to run
+- The project **targets Java 8 bytecode by default**: Gradle compiles with `--release 8`
+  using its own running JDK, so **no** separate JDK 8 installation is required
+- Gradle 9.x
 
-#### How to run on Mac OSX with Docker:
-* Install [Xquartz](https://www.xquartz.org/)
-* Launch XQuartz. Under the XQuartz menu, select Preferences
-* Go to the security tab and ensure "Allow connections from network clients" is checked.
-* In XQuartz terminal: Run xhost + ${hostname} to allow connections to the macOS host *
-* run ```sudo docker-compose up --build```
+## Build and Run
 
-#### Troubleshooting (No X11 DISPLAY variable was set):
-* If on linux make sure you don't have a headless version of Java installed
-* Otherwise check to make sure display environment variable is set
+```bash
+# Using the installed Gradle
+gradle build        # compile + package
+gradle run          # compile and launch the game
 ```
-export DISPLAY=:0.0
+
+The runnable JAR is produced at `build/libs/java_gluttonous_snake-1.0.0.jar`:
+
+```bash
+java -jar build/libs/java_gluttonous_snake-1.0.0.jar
 ```
 
-### Mentions
-#### Blog Posts:
-- [hackr.io](https://hackr.io/blog/java-projects)
-- [NullClass](https://nullclass.com/free-java-projects-for-beginners-2021-with-source-code/)
-- [niithanoi.edu.vn](https://niithanoi.edu.vn/10-project-java-mien-phi-danh-cho-nguoi-moi-hoc.html#h2-title-10) 
+### Changing the target bytecode version
 
-#### Academia:
-- [NCU CSIE Taiwan Uni.](https://www.csie.ntu.edu.tw/~d00922011/java/304/java.html)
+The project **targets Java 8 bytecode by default** (broad compatibility with older
+obfuscators/deobfuscators). Override the release via `-PjavaRelease` for other versions:
+
+```bash
+gradle build                    # Java 8 (default)
+gradle build -PjavaRelease=11
+gradle build -PjavaRelease=17
+```
+
+Note: regardless of the bytecode target, Gradle itself must run on JDK 17 or newer.
+
+## Controls
+
+| Key | Action |
+| --- | ------ |
+| Arrow keys / WASD | Change movement direction |
+| R | Restart the game (also available on the GAME OVER screen) |
+
+## Project Structure
+
+```
+src/main/java/snake/
+├── Main.java             # Entry point: creates the window
+├── SnakePanel.java       # Single-component board: main loop, rendering, keyboard input
+├── GameController.java   # Game logic (collision, food, state), O(1) lookups
+├── Tuple.java            # Immutable grid coordinate
+└── Palette.java          # Cell colors (white / darkGray / blue)
+```
+
+## Performance Optimizations
+
+Derived from the upstream MIT project, with the following improvements:
+
+- The upstream board was `width*height` individual `SquarePanel` components in a
+  `GridLayout`, each calling `repaint()` every tick (400 components / ~400 repaints
+  per tick for a 20x20 board). This version renders the whole board with **one**
+  component and a single `paintComponent` pass (1 component / 1 repaint per tick).
+- The upstream re-scanned the whole snake `positions` list several times per tick.
+  This version tracks occupied cells in a `HashSet` for **O(1)** collision checks and
+  the body in a `Deque` for **O(1)** tail removal.
+- Food placement picks a free cell by index instead of repeated random retries.
+- The board renders centered and scales with the (resizable) window instead of being
+  clipped at a fixed size.
+
+## Notes on Use as a Test Target
+
+This project is designed for testing Java obfuscators (e.g. ZKM, JNIC, Allatori,
+Zelix KlassMaster) and deobfuscators:
+
+> Note: VMP (VMProtect) only protects native code and .NET assemblies, not Java
+> bytecode, so it is intentionally not listed here.
+
+- Contains **immutable classes, collections, generics, and a state machine**, covering common
+  obfuscation points
+- `GameController` is a pure logic model fully decoupled from the Swing UI, ideal for
+  **behavioral equivalence testing** (the same input sequence must yield the same output)
+- Clear class and method names make it easy to compare decompiled output after obfuscation
+- All in-game strings are English, convenient for checking string-constant obfuscation/restoration
+- Collision, scoring, and state transitions are well defined, allowing deterministic test cases
+
+## License
+
+This project is released under [The Unlicense](https://unlicense.org/), dedicated to the public
+domain. It is derived from the MIT-licensed [hexadeciman/Snake](https://github.com/hexadeciman/Snake)
+project; the upstream MIT copyright notice is retained in [LICENSE](LICENSE) as required.
+See [LICENSE](LICENSE).
